@@ -2,6 +2,8 @@
 
 SecureShop is a hardened Django e-commerce web application built for **CET431 – Software Security (Fall 2026)**. It implements full e-commerce functionality (catalogue, cart, coupons, newsletter, store-credit checkout, user profiles, and admin dashboard) with application-level security defenses, HTTPS/TLS termination, and AAA (Authentication, Authorization, Accounting).
 
+> **Team project.** Built by Mohamed Ahmed, Abdelrahman Mahdy, Ehab Reda and Fady Mahrous. This is a tidied copy. The original repository is [abdelrhmanmahdY/software-sec-e-commerce-](https://github.com/abdelrhmanmahdY/software-sec-e-commerce-).
+
 ---
 
 ## Quick Start (Docker Compose — Recommended)
@@ -9,8 +11,8 @@ SecureShop is a hardened Django e-commerce web application built for **CET431 �
 **Requirements:** Docker and Docker Compose.
 
 ```bash
-git clone https://github.com/abdelrhmanmahdY/software-sec-e-commerce-.git
-cd software-sec-e-commerce-
+git clone https://github.com/Mohamed-Ahmed-SWE/SecureShop.git
+cd SecureShop
 chmod +x scripts/setup-local-tls.sh scripts/generate_certs.sh
 
 # Build and start PostgreSQL, Django (Gunicorn), and Nginx (HTTPS)
@@ -98,6 +100,7 @@ Browser / API Client
 ---
 
 ## Red Team & Documentation
+- **Final reports (PDF):** [Security design](docs/reports/security-design-report.pdf), [penetration test](docs/reports/penetration-test-report.pdf), [design and test results](docs/reports/design-and-test-results.pdf)
 - **Security Coverage Matrix:** `red_team/reports/coverage_matrix.md`
 - **Live Tests & Evidence:** `red_team/live_tests/`, `red_team/evidence/`
 - **Isolated Lab Demos (Naive vs. Defended):** `red_team/labs/`
