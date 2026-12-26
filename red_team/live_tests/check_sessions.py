@@ -24,5 +24,6 @@ for role in ('customer','staff','admin'):
         r=s.get(base+path,timeout=20,allow_redirects=False)
         rows.append({'role':role,'login_verified':authenticated,'path':path,'http_status':r.status_code,'redirect':r.headers.get('Location',''),'body_sha256':hashlib.sha256(r.content).hexdigest(),'title':re.sub(r'\s+',' ',(re.search(r'<title>(.*?)</title>',r.text,re.S) or ['',''])[1]).strip()})
 out=Path(__file__).resolve().parents[1]/'evidence/review/session_checks.json'
+out.parent.mkdir(parents=True,exist_ok=True)
 out.write_text(json.dumps({'timestamp':datetime.now(timezone.utc).isoformat(),'mode':'HTTP session + CSRF login through nginx; not browser','checks':rows},indent=2))
 print(json.dumps(rows,indent=2))

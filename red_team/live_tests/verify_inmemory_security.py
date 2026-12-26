@@ -9,6 +9,7 @@ import json
 import logging
 import os
 import sys
+import time
 from pathlib import Path
 from datetime import datetime, timezone
 
@@ -198,11 +199,20 @@ def run():
     setup_url = reverse("totp_setup")
     get_setup = setup_client.get(setup_url)
     setup_user.profile.refresh_from_db()
-    setup_code = get_totp_code(setup_user.profile.totp_secret)
+    # The secret stays in the session until the first code confirms it.
+    setup_secret = setup_client.session["pending_totp_secret"]
+    setup_code = get_totp_code(setup_secret)
     enable_response = setup_client.post(setup_url, {"code": setup_code})
     setup_user.profile.refresh_from_db()
     enabled = setup_user.profile.totp_enabled
-    disable_response = setup_client.post(setup_url, {"action": "disable"})
+    setup_client.post(setup_url, {"action": "disable"})
+    setup_user.profile.refresh_from_db()
+    assert setup_user.profile.totp_enabled  # disabling needs the password and a new code
+    disable_response = setup_client.post(setup_url, {
+        "action": "disable",
+        "current_password": PASSWORD,
+        "code": get_totp_code(setup_secret, for_time=int(time.time()) + 30),
+    })
     setup_user.profile.refresh_from_db()
     setup = {
         "get_status": get_setup.status_code,

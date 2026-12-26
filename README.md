@@ -1,107 +1,119 @@
-# SecureShop — CET431 Software Security E-Commerce Project
+# SecureShop
 
-SecureShop is a hardened Django e-commerce web application built for **CET431 – Software Security (Fall 2026)**. It implements full e-commerce functionality (catalogue, cart, coupons, newsletter, store-credit checkout, user profiles, and admin dashboard) with application-level security defenses, HTTPS/TLS termination, and AAA (Authentication, Authorization, Accounting).
+An online store built with Django and hardened against common attacks. It comes with a second, deliberately weak store, so each attack can be shown working on one and blocked on the other.
 
-> **Team project.** Built by Mohamed Ahmed, Abdelrahman Mahdy, Ehab Reda and Fady Mahrous. This is a tidied copy. The original repository is [abdelrhmanmahdY/software-sec-e-commerce-](https://github.com/abdelrhmanmahdY/software-sec-e-commerce-).
+University team project for **CET431 Software Security, Fall 2026**.
 
----
+![The shop page](docs/screenshots/shop.png)
 
-## Quick Start (Docker Compose — Recommended)
+## Team
 
-**Requirements:** Docker and Docker Compose.
+- Mohamed Ahmed
+- Abdelrahman Mahdy
+- Ehab Reda
+- Fady Mahrous
+
+This is a tidied copy. The original repository is [abdelrhmanmahdY/software-sec-e-commerce-](https://github.com/abdelrhmanmahdY/software-sec-e-commerce-).
+
+## What is inside
+
+| Folder | Contents |
+|---|---|
+| `users`, `products`, `carts`, `orders`, `dashboard`, `audit`, `config` | The secure store |
+| `naive_shop` | The weak store. **Its holes are on purpose. Never put it online.** |
+| `red_team/scanner` | A web page that checks the secure store and reports the results |
+| `red_team/live_tests` | The attack and security test scripts |
+| `red_team/labs` | Small examples of each course lab, weak and safe versions |
+| `docs/reports` | The final reports (PDF) |
+| `nginx`, `scripts`, `certs` | HTTPS settings and certificates |
+
+## Run the secure store
+
+You need Docker.
 
 ```bash
 git clone https://github.com/Mohamed-Ahmed-SWE/SecureShop.git
 cd SecureShop
-chmod +x scripts/setup-local-tls.sh scripts/generate_certs.sh
-
-# Build and start PostgreSQL, Django (Gunicorn), and Nginx (HTTPS)
-make up
-
-# Apply migrations and seed demo accounts + sample data
-make migrate
-make seed
-
-# Run Django system checks and unit tests
-make check
-make test
+docker compose up -d --build --wait
 ```
 
-Once running, open **`https://localhost`** (accept the self-signed certificate warning, or run `make tls-setup` if `mkcert` is installed).
+Open **https://localhost**. The browser warns about the certificate because it is made on your own computer. The database, the demo data and the certificate are created on the first start. If you see "502 Bad Gateway", wait a few seconds and reload.
 
-### Useful Make Commands
-- `make up` — build and start all containers (`certs`, `db`, `web`, `nginx`)
-- `make down` — stop containers
-- `make logs` — follow container logs
-- `make migrate` — run Django migrations
-- `make seed` / `make reset` — seed or clear & reseed demo data
-- `make check` — run `manage.py check` and migration checks
-- `make test` — run the Django test suite (`SECURE_SSL_REDIRECT=False`)
+| Role | Username | Password |
+|---|---|---|
+| Admin | `admin` | `Admin!2026#Secure` |
+| Staff | `staff` | `Staff!2026#Secure` |
+| Customer | `customer` | `Customer!2026#Secure` |
 
----
+These accounts are for the local demo only.
 
-## Test Accounts
+| Page | Address |
+|---|---|
+| Store | `https://localhost/` |
+| Audit log (staff) | `https://localhost/dashboard/audit/` |
+| API documentation (admin) | `https://localhost/api/docs/` |
+| Test email inbox | `http://localhost:8025/` |
 
-Seeded by `make seed` (`users/management/commands/seed_data.py`):
+To stop it: `docker compose down`. To restore the demo data: `docker compose exec web python manage.py seed_data --clear`. With `make`, the same steps are `make up`, `make down` and `make reset`.
 
-| Role | Username | Password | Initial Store Credit |
+## How it is protected
+
+```
+Browser  --HTTPS-->  Nginx  -->  Django (Gunicorn)  -->  PostgreSQL
+```
+
+- **HTTPS:** TLS 1.2 and 1.3 only, and HTTP is redirected to HTTPS
+- **Login:** lockout after 5 wrong passwords, optional two-factor login with recovery codes, email confirmation, and 30-minute sessions
+- **Permissions:** customer, staff and admin roles. Customers can open only their own orders
+- **Checkout:** prices come from the server, and stock, coupon and store credit are checked in one database transaction
+- **Audit log:** records logins, lockouts, refused requests and data changes, without passwords
+
+![The audit log](docs/screenshots/audit-log.png)
+
+## The weak store against the secure store
+
+| # | Attack | Weak store | Secure store |
 |---|---|---|---|
-| Admin / Superuser | `admin` | `Admin!2026#Secure` | `$500.00` |
-| Staff | `staff` | `Staff!2026#Secure` | `$0.00` |
-| Customer | `customer` | `Customer!2026#Secure` | `$500.00` |
+| V1 | Change the price in the request | Works | Blocked |
+| V2 | Use the same coupon twice | Works | Blocked |
+| V3 | Read another customer's order | Works | Blocked |
+| V4 | Get an order without paying | Works | Blocked |
+| V5 | Pretend to be another user with a cookie | Works | Blocked |
+| V6 | Guess passwords without a limit | Works | Blocked |
+| V7 | Open the admin page without login | Works | Blocked |
 
-### Key URLs
-- **Storefront / Dashboard:** `https://localhost/`
-- **Django Admin:** `https://localhost/admin/`
-- **Audit Log (Staff only):** `https://localhost/dashboard/audit/`
-- **API Docs / Swagger (Admin only):** `https://localhost/api/docs/`
-- **Local Email Inbox (Mailpit — account confirmation):** `http://localhost:8025/`
+Run all seven attacks on the weak store. It needs only Python and runs on your computer only:
 
----
-
-## Architecture Overview
-
-```
-Browser / API Client
-        │  HTTPS (TLS 1.2 / 1.3, port 443; port 80 -> 301 HTTPS)
-        ▼
-  ┌───────────┐
-  │   Nginx   │  TLS termination, HSTS-ready, overwrites X-Forwarded-For,
-  │  (proxy)  │  serves /media/ read-only with X-Content-Type-Options: nosniff
-  └─────┬─────┘
-        │  HTTP (internal Docker network only, port 8000 not exposed)
-        ▼
-  ┌───────────┐
-  │  Django   │  Gunicorn (unprivileged UID 1000), WhiteNoise static files
-  │  + DRF    │  Apps: users | products | carts | orders | dashboard | audit
-  └─────┬─────┘
-        │  PostgreSQL protocol (internal Docker network)
-        ▼
-  ┌───────────┐
-  │PostgreSQL │  postgres:16-alpine (persistent volume: postgres_data)
-  └───────────┘
+```bash
+python red_team/live_tests/run_naive_suite.py
 ```
 
-### Django Applications
-- **`users`**: Custom `UserProfile` (`store_credit`, `email_confirmed`), `Coupon`, `CouponUsage` (single-use enforcement), `NewsletterSubscriber`, and RBAC permission classes (`IsStaff`, `IsStaffOrCreateReadOnly`).
-- **`products`**: `Category` and `Product` models with search, filtering, and pagination.
-- **`carts`**: Session/user `Cart`, `CartItem`, and atomic `CheckoutView` (validates stock, single-use coupons, and store credit).
-- **`orders`**: `Order`, `OrderItem`, owner-scoped `OrderViewSet` (prevents IDOR), server-side pricing, and atomic API `CheckoutView`.
-- **`dashboard`**: Web UI for storefront, cart, profile/settings, email confirmation, newsletter signup, and staff-only management/audit pages.
-- **`audit`**: `AuditLog` model, signals, middleware, brute-force lockout (`AuditedTokenObtainPairView`, `429` after 5 failures), and JWT refresh-token blacklisting (`LogoutAPIView`).
+To open it in the browser, run `python naive_shop/app.py` and go to `http://127.0.0.1:8010`.
 
-### Security Controls Summary
-- **Transport (TLS):** Nginx terminates TLS 1.2/1.3 with self-signed certs (`scripts/generate_certs.sh`) and redirects all HTTP to HTTPS; Django enforces `SESSION_COOKIE_SECURE` and `CSRF_COOKIE_SECURE`. See [docs/TLS_AAA.md](docs/TLS_AAA.md).
-- **Authentication & Sessions:** PBKDF2 password hashing, per-IP/username login lockout (`429`), JWT refresh-token blacklisting on logout, signed email-confirmation tokens.
-- **Authorization:** Object-level ownership scoping on orders (blocks IDOR), `@staff_required` / `IsAdminUser` on admin pages and `/api/docs/`.
-- **Business Logic & Input Validation:** Server-side price lookup, atomic `select_for_update()` store-credit & stock checks, single-use `CouponUsage` constraint, cryptographically random newsletter coupons (`secrets.token_hex`), generic error responses, Django ORM (SQLi-safe), template auto-escaping + `textContent` (XSS-safe), and `CsrfViewMiddleware`.
-- **Accounting:** All logins, lockouts, logouts, access denials (`403`), and model changes are recorded in `AuditLog` without logging passwords.
+## Test the secure store
 
----
+```bash
+# Unit tests
+docker compose exec -e SECURE_SSL_REDIRECT=False web python manage.py test
 
-## Red Team & Documentation
-- **Final reports (PDF):** [Security design](docs/reports/security-design-report.pdf), [penetration test](docs/reports/penetration-test-report.pdf), [design and test results](docs/reports/design-and-test-results.pdf)
-- **Security Coverage Matrix:** `red_team/reports/coverage_matrix.md`
-- **Live Tests & Evidence:** `red_team/live_tests/`, `red_team/evidence/`
-- **Isolated Lab Demos (Naive vs. Defended):** `red_team/labs/`
-- **TLS & AAA Guide:** `docs/TLS_AAA.md`
+# Scanner page, then open http://127.0.0.1:8787
+python red_team/scanner/server.py
+```
+
+The scanner accepts only a store on your own computer. It places orders and creates test accounts, so restore the demo data after it. Its results are saved in `red_team/evidence/`, which is not uploaded.
+
+![Scanner results](docs/screenshots/scanner.png)
+
+A scan in December 2026 found six problems, including orders without payment and broken cart buttons. They are fixed in this copy. On 26 December 2026 all 11 scanner checks and all 40 unit tests passed.
+
+## Reports
+
+- [Security design](docs/reports/security-design-report.pdf)
+- [Penetration test](docs/reports/penetration-test-report.pdf)
+- [Design and test results](docs/reports/design-and-test-results.pdf)
+
+The reports describe the project as it was in November 2026, before the December scan and fixes.
+
+## Putting it online
+
+Copy `.env.example` to `.env`, then set your own `SECRET_KEY`, database password, `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS`, and set `SEED_DATA=False` so the demo accounts are not created. Put a real certificate in `certs/fullchain.pem` and `certs/privkey.pem`. This project was made for a course and has not been reviewed for real customers.
