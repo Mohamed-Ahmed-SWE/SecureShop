@@ -1,6 +1,6 @@
 # SecureShop
 
-An online store built with Django and hardened against common attacks. It comes with a second, deliberately weak store, so each attack can be shown working on one and blocked on the other.
+A software security project. The Red Team attacked an online store, the Blue Team closed the holes, and an automated scanner checks that they stay closed. It comes with a second, deliberately weak store, so each attack can be shown working on one and blocked on the other.
 
 University team project for **CET431 Software Security, Fall 2026**.
 
@@ -14,25 +14,36 @@ University team project for **CET431 Software Security, Fall 2026**.
 
 ## Team
 
-- Mohamed Ahmed
-- Abdelrahman Mahdy
-- Ehab Reda
-- Fady Mahrous
-- Ahmed Hossam
-- Eslam
+| Side | Members | What the side did |
+|---|---|---|
+| **Red Team** (attack) | Mohamed Ahmed, Ehab Reda, Ahmed Hossam | Looked for holes, attacked the weak store and the secure store on a local computer, and reported each hole with its proof |
+| **Blue Team** (defense) | Fady Mahrous, Abdelrahman Mahdy, Eslam | Built and protected the secure store, and closed the holes |
 
 This is a tidied copy. The original repository is [abdelrhmanmahdY/software-sec-e-commerce-](https://github.com/abdelrhmanmahdY/software-sec-e-commerce-).
 
-## Red Team and Blue Team
+## How the project worked
 
-The course project had two sides:
+1. **Attack:** the attacks were tried on the weak store first, to show what happens without protection.
+2. **Report:** each hole in the secure store was written down with its cause and its danger.
+3. **Fix:** the hole was closed in the code.
+4. **Test again:** the same attack was repeated to make sure that it is blocked.
+5. **Automate:** the team made a scanner that runs 11 checks with one click.
 
-| Side | What it did |
-|---|---|
-| **Blue Team** (defense) | Built the secure store and protected it: roles, login lockout, two-factor login, HTTPS and the audit log |
-| **Red Team** (attack) | Built the weak store, attacked both stores on a local computer, and wrote the attack scripts, the scanner and the penetration test report |
+## Holes found and closed
 
-The Red Team reported each problem with its proof, and the fix was then tested again.
+| Hole in the first version | Danger | How it was closed |
+|---|---|---|
+| Checkout without enough credit or stock | Critical | Credit and stock are checked in one locked database transaction |
+| Reading other customers' orders | High | Customers get only their own orders, and admin pages need a role |
+| Sending your own price or order status | High | The price comes from the database, and only staff can change the status |
+| Using a coupon more than once | High | Each use is saved, and the database refuses a second one |
+| Guessing passwords without a limit | High | Login locks for 15 minutes after 5 wrong passwords |
+| Newsletter coupons that are easy to guess | Medium | Coupon codes are random |
+| A login token that still works after logout | Medium | The refresh token is cancelled at logout |
+| API documentation open to everyone | Medium | Only an admin can open it |
+| Error messages that show internal details | Low | The messages are general |
+
+These come from the November 2026 penetration test. The store was also tested for SQL injection, XSS and CSRF, and none was found.
 
 ## What is inside
 
@@ -130,7 +141,16 @@ The scanner accepts only a store on your own computer. It places orders and crea
 
 ![Scanner results](docs/screenshots/scanner.png)
 
-A scan in December 2026 found six problems, including orders without payment and broken cart buttons. They are fixed in this copy. On 26 December 2026 all 11 scanner checks and all 40 unit tests passed.
+The scanner found six more problems in December 2026. They are fixed in this copy:
+
+- Orders could be created without paying
+- The second checkout did not charge shipping
+- Hidden products could still be bought
+- The cart could be changed with a plain link (GET)
+- Signing up through the API sent no confirmation email
+- The cart quantity buttons did not work
+
+On 26 December 2026 all 11 scanner checks and all 40 unit tests passed. The unit tests also run on GitHub after each change.
 
 ## Reports
 
@@ -143,3 +163,7 @@ The reports describe the project as it was in November 2026, before the December
 ## Putting it online
 
 Copy `.env.example` to `.env`, then set your own `SECRET_KEY`, database password, `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS`, and set `SEED_DATA=False` so the demo accounts are not created. Put a real certificate in `certs/fullchain.pem` and `certs/privkey.pem`. This project was made for a course and has not been reviewed for real customers.
+
+## License
+
+[MIT](LICENSE). Anyone can use this code. All team members agreed.
