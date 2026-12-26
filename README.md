@@ -12,6 +12,8 @@ University team project for **CET431 Software Security, Fall 2026**.
 - Abdelrahman Mahdy
 - Ehab Reda
 - Fady Mahrous
+- Ahmed Hossam
+- Eslam
 
 This is a tidied copy. The original repository is [abdelrhmanmahdY/software-sec-e-commerce-](https://github.com/abdelrhmanmahdY/software-sec-e-commerce-).
 
