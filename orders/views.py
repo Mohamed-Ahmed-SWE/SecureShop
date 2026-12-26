@@ -1,12 +1,14 @@
 from decimal import Decimal
 from django.db import transaction
 from rest_framework import viewsets, status
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from .models import Order, OrderItem
 from .serializers import OrderSerializer, OrderItemSerializer
 from carts.models import Cart
+from carts.services import SHIPPING_COST
 from users.models import UserProfile
 from users.permissions import IsStaff, IsStaffOrCreateReadOnly, PolicyPermission
 from users.policies import PolicyAction, evaluate_policy
@@ -23,6 +25,13 @@ class OrderViewSet(viewsets.ModelViewSet):
         if evaluate_policy(user, PolicyAction.ORDER_LIST_ALL, request=self.request).allowed:
             return qs
         return qs.filter(user=user)
+
+    def perform_create(self, serializer):
+        # Customers must pay: their orders come only from checkout.
+        decision = evaluate_policy(self.request.user, PolicyAction.ORDER_UPDATE, request=self.request)
+        if not decision.allowed:
+            raise PermissionDenied("Use checkout to place an order.")
+        serializer.save()
 
 
 class OrderItemViewSet(viewsets.ModelViewSet):
@@ -52,7 +61,11 @@ class CheckoutView(APIView):
             if not items:
                 return Response({"error": "Cart has no items"}, status=status.HTTP_400_BAD_REQUEST)
 
-            total = sum((item.product.price * item.quantity for item in items), Decimal("0"))
+            if any(not item.product.is_active for item in items):
+                return Response({"error": "A product is no longer available"}, status=status.HTTP_400_BAD_REQUEST)
+
+            subtotal = sum((item.product.price * item.quantity for item in items), Decimal("0"))
+            total = subtotal + SHIPPING_COST + cart.tax
             profile = UserProfile.objects.select_for_update().filter(user=user).first()
             if profile is None or profile.store_credit < total:
                 return Response({"error": "Insufficient store credit"}, status=status.HTTP_400_BAD_REQUEST)
@@ -81,4 +94,7 @@ class CheckoutView(APIView):
             cart.items.all().delete()
 
         serializer = OrderSerializer(order)
-        return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(
+            {**serializer.data, "shipping": str(SHIPPING_COST), "tax": str(cart.tax), "amount_charged": str(total)},
+            status=status.HTTP_201_CREATED,
+        )

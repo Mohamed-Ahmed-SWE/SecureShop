@@ -142,15 +142,16 @@ class AuthorizationTests(TestCase):
         self.assertEqual(c.patch(f"/api/orders/orders/{own.id}/", {"status": "Completed"}, format="json").status_code, 403)
         self.assertEqual(c.delete(f"/api/orders/orders/{own.id}/").status_code, 403)
 
-    def test_client_supplied_price_and_status_are_ignored(self):
-        resp = self.api(self.alice).post(
-            "/api/orders/orders/",
-            {"status": "Completed", "items": [{"product": self.product.id, "quantity": 2, "price": "0.01"}]},
-            format="json",
-        )
+    def test_unpaid_orders_are_staff_only_and_client_price_is_ignored(self):
+        payload = {"status": "Completed", "items": [{"product": self.product.id, "quantity": 2, "price": "0.01"}]}
+        before = Order.objects.count()
+        denied = self.api(self.alice).post("/api/orders/orders/", payload, format="json")
+        self.assertEqual(denied.status_code, 403, denied.content)
+        self.assertEqual(Order.objects.count(), before)
+
+        resp = self.api(self.staff).post("/api/orders/orders/", payload, format="json")
         self.assertEqual(resp.status_code, 201, resp.content)
         order = Order.objects.get(pk=resp.json()["id"])
-        self.assertEqual(order.status, "Pending")
         self.assertEqual(order.items.get().price, Decimal("10.00"))
 
     def test_staff_can_manage_orders_and_order_items_are_staff_only(self):

@@ -187,10 +187,14 @@
         function updateClock() {
             const now = new Date();
             const options = { weekday:'short', year:'numeric', month:'short', day:'numeric', hour:'2-digit', minute:'2-digit', second:'2-digit' };
-            document.getElementById('clock').textContent = now.toLocaleString('en-US', options);
+            clock.textContent = now.toLocaleString('en-US', options);
         }
-        setInterval(updateClock, 1000);
-        updateClock();
+        // Only some pages show the clock.
+        const clock = document.getElementById('clock');
+        if (clock) {
+            setInterval(updateClock, 1000);
+            updateClock();
+        }
     </script>
     {% block extra_js %}{% endblock %}
 </body>

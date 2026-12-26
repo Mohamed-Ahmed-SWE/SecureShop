@@ -6,7 +6,10 @@ def create_unconfirmed_user(request, form):
     user = form.save(commit=False)
     user.is_active = False
     user.save()
+    return send_confirmation_email(request, user)
 
+
+def send_confirmation_email(request, user):
     token = signing.dumps(user.pk, salt="account-confirmation")
     confirmation_url = request.build_absolute_uri(
         f"/dashboard/confirm/{token}/"

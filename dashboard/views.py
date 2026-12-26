@@ -15,6 +15,7 @@ from django.core.mail import send_mail
 from django.core.paginator import Paginator
 from django.core.validators import validate_email
 from django.db import transaction
+from django.db.models import Sum
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.timezone import now, timedelta
@@ -862,6 +863,7 @@ def cart_page(request):
 
 @login_required
 @policy_required(PolicyAction.CART_MANAGE)
+@require_POST
 def clear_cart(request):
     cart = get_object_or_404(Cart, user=request.user)
     cart.items.all().delete()
@@ -871,6 +873,7 @@ def clear_cart(request):
 
 @login_required
 @policy_required(PolicyAction.CART_MANAGE)
+@require_POST
 def remove_from_cart(request, item_id):
     item = get_object_or_404(CartItem, id=item_id, cart__user=request.user)
     item.delete()
@@ -881,7 +884,7 @@ def remove_from_cart(request, item_id):
 @login_required
 @policy_required(PolicyAction.SHOP_BROWSE)
 def shop_view(request):
-    products = Product.objects.filter(stock__gt=0)
+    products = Product.objects.filter(stock__gt=0, is_active=True)
     categories = Category.objects.all()
     search = request.GET.get("search", "")
     selected_category = request.GET.get("category", "all")
@@ -904,7 +907,7 @@ def shop_view(request):
     elif sort == "newest":
         products = products.order_by("-created_at")
     elif sort == "popular":
-        products = products.order_by("-views")
+        products = products.annotate(sold=Sum("orderitem__quantity", default=0)).order_by("-sold", "name")
     else:
         products = products.order_by("name")
     paginator = Paginator(products, 20)
@@ -923,7 +926,7 @@ def shop_view(request):
             messages.error(request, "Quantity must be at least 1.")
             return redirect(request.path)
         if product_id:
-            product = get_object_or_404(Product, id=product_id, stock__gt=0)
+            product = get_object_or_404(Product, id=product_id, stock__gt=0, is_active=True)
             cart_item = add_cart_quantity(cart, product, quantity)
             if cart_item is not None:
                 messages.success(request, f"Added {quantity} × {product.name} to your cart!")

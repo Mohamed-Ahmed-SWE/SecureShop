@@ -1,4 +1,8 @@
+from decimal import Decimal
+
 from .models import CartItem
+
+SHIPPING_COST = Decimal("5.00")
 
 
 def add_cart_quantity(cart, product, quantity):
