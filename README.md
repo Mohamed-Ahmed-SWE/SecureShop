@@ -6,6 +6,12 @@ University team project for **CET431 Software Security, Fall 2026**.
 
 ![The shop page](docs/screenshots/shop.png)
 
+## Demo video
+
+<!-- PUT THE VIDEO LINK HERE -->
+
+[Watch the demo](docs/demo.mp4) (55 seconds, computer voice and captions). It shows the store, two attacks on the weak store, and the scanner.
+
 ## Team
 
 - Mohamed Ahmed
@@ -27,6 +33,7 @@ This is a tidied copy. The original repository is [abdelrhmanmahdY/software-sec-
 | `red_team/live_tests` | The attack and security test scripts |
 | `red_team/labs` | Small examples of each course lab, weak and safe versions |
 | `docs/reports` | The final reports (PDF) |
+| `docs/screenshots`, `docs/demo.mp4` | Pictures and the demo video |
 | `nginx`, `scripts`, `certs` | HTTPS settings and certificates |
 
 ## Run the secure store
@@ -70,6 +77,10 @@ Browser  --HTTPS-->  Nginx  -->  Django (Gunicorn)  -->  PostgreSQL
 - **Checkout:** prices come from the server, and stock, coupon and store credit are checked in one database transaction
 - **Audit log:** records logins, lockouts, refused requests and data changes, without passwords
 
+| Cart | Admin dashboard |
+|---|---|
+| ![The cart](docs/screenshots/cart.png) | ![The admin dashboard](docs/screenshots/dashboard.png) |
+
 ![The audit log](docs/screenshots/audit-log.png)
 
 ## The weak store against the secure store
@@ -91,6 +102,8 @@ python red_team/live_tests/run_naive_suite.py
 ```
 
 To open it in the browser, run `python naive_shop/app.py` and go to `http://127.0.0.1:8010`.
+
+![The admin page of the weak store, open without login](docs/screenshots/weak-store.png)
 
 ## Test the secure store
 
