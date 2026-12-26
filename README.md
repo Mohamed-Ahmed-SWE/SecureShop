@@ -23,6 +23,17 @@ University team project for **CET431 Software Security, Fall 2026**.
 
 This is a tidied copy. The original repository is [abdelrhmanmahdY/software-sec-e-commerce-](https://github.com/abdelrhmanmahdY/software-sec-e-commerce-).
 
+## Red Team and Blue Team
+
+The course project had two sides:
+
+| Side | What it did |
+|---|---|
+| **Blue Team** (defense) | Built the secure store and protected it: roles, login lockout, two-factor login, HTTPS and the audit log |
+| **Red Team** (attack) | Built the weak store, attacked both stores on a local computer, and wrote the attack scripts, the scanner and the penetration test report |
+
+The Red Team reported each problem with its proof, and the fix was then tested again.
+
 ## What is inside
 
 | Folder | Contents |
