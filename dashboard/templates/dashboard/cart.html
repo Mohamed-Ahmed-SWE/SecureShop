@@ -226,7 +226,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const newQty = parseInt(input.value) + 1;
             if (newQty <= max) {
                 input.value = newQty;
-                fetch('/api/cart/update-quantity/', {
+                fetch('{% url "update-cart-quantity" %}', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -250,7 +250,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const newQty = parseInt(input.value) - 1;
             if (newQty >= 1) {
                 input.value = newQty;
-                fetch('/api/cart/update-quantity/', {
+                fetch('{% url "update-cart-quantity" %}', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -295,6 +295,9 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         });
     });
+
+    // The cart is empty: there are no buttons or totals to connect.
+    if (!document.getElementById('clear-cart')) return;
 
     document.getElementById('clear-cart').addEventListener('click', function(e) {
         e.preventDefault();

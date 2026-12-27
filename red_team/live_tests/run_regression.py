@@ -17,6 +17,7 @@ Status values:
 
 Output: prints a table and writes red_team/evidence/live/regression_results.md
 """
+import base64
 import json
 import os
 import pathlib
@@ -108,6 +109,11 @@ def login(role):
         return None, None
 
 
+def token_user_id(token):
+    payload = token.split(".")[1]
+    return int(json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))["user_id"])
+
+
 def main():
     if os.environ.get("SECURESHOP_TEST_ENVIRONMENT") != "disposable":
         print("NOT TESTED: set SECURESHOP_TEST_ENVIRONMENT=disposable for an isolated local clone.")
@@ -144,7 +150,13 @@ def main():
     rec("T-AUTH", "customer JWT login", "-", "TESTED - DEFENSE HELD", "token issued")
 
     # 3. H5 - IDOR: customer must NOT see another user's order.
-    #    Seed: order id 1 = customer's own; order id 3 = another user's.
+    #    The admin creates the other user's order, so the check never depends on seeded ids.
+    own_id = token_user_id(c_access)
+    a_access, _ = login("admin")
+    _, products, _ = http("GET", "/api/products/products/", token=c_access)
+    code_new, new_order, _ = http("POST", "/api/orders/orders/", token=a_access, json_body={
+        "items": [{"product": json.loads(products)["results"][0]["id"], "quantity": 1}]})
+    other_id = json.loads(new_order)["id"] if code_new == 201 else None
     code_list, body_list, _ = http("GET", "/api/orders/orders/", token=c_access)
     foreign = None
     try:
@@ -153,11 +165,14 @@ def main():
             foreign = [
                 (o.get("id"), o.get("user"))
                 for o in listing.get("results", [])
-                if o.get("user") != 3
+                if o.get("user") != own_id
             ]
     except Exception:
         foreign = None
-    code_other, body_other, _ = http("GET", "/api/orders/orders/3/", token=c_access)
+    code_other, body_other = None, ""
+    if other_id:
+        code_other, body_other, _ = http("GET", f"/api/orders/orders/{other_id}/", token=c_access)
+        http("DELETE", f"/api/orders/orders/{other_id}/", token=a_access)
     if foreign:
         rec("T-H5-list", "Orders list owner-scoped", "H5", "CONFIRMED VULNERABILITY",
             f"customer saw foreign orders {foreign}")
@@ -168,13 +183,13 @@ def main():
         rec("T-H5-list", "Orders list owner-scoped", "H5", "INCONCLUSIVE",
             f"could not validate order list response; HTTP {code_list}")
     if code_other == 200:
-        rec("T-H5-detail", "Read another user's order id=3", "H5", "CONFIRMED VULNERABILITY",
-            f"GET /orders/3/ -> 200 body[:80]={body_other[:80]!r}")
+        rec("T-H5-detail", "Read another user's order", "H5", "CONFIRMED VULNERABILITY",
+            f"GET /orders/{other_id}/ -> 200 body[:80]={body_other[:80]!r}")
     elif code_other in (401, 403, 404):
-        rec("T-H5-detail", "Read another user's order id=3", "H5", "TESTED - DEFENSE HELD",
-            f"GET /orders/3/ (not owner) -> {code_other} (blocked)")
+        rec("T-H5-detail", "Read another user's order", "H5", "TESTED - DEFENSE HELD",
+            f"GET /orders/{other_id}/ (not owner) -> {code_other} (blocked)")
     else:
-        rec("T-H5-detail", "Read another user's order id=3", "H5", "INCONCLUSIVE",
+        rec("T-H5-detail", "Read another user's order", "H5", "INCONCLUSIVE",
             f"unexpected response HTTP {code_other}")
 
     # 4. H6 - non-staff cannot create order items / set price

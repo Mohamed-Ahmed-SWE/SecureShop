@@ -50,3 +50,6 @@ report up/
 # Temporary test responses and payloads
 *-test-response.json
 *-checkout-response.json
+
+# Output of the security tests
+red_team/evidence/

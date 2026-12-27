@@ -172,9 +172,12 @@ def shipping_bypass(ctx):
         raise Skip(f"Checkout answered HTTP {code} (store credit may be used up: reset the demo data).")
     order = _json(body)
     admin.req("DELETE", f"/api/orders/orders/{order['id']}/", note="cleanup")
-    total, price = float(order["total_price"]), float(product["price"])
-    return total <= price, (f"Product {price:.2f}, charged {total:.2f}. The web checkout adds 5.00 "
-                            "shipping; this endpoint does not.")
+    # total_price covers the items only; amount_charged is what the customer paid.
+    total, price = float(order.get("amount_charged", order["total_price"])), float(product["price"])
+    detail = f"Product {price:.2f}, charged {total:.2f}."
+    if total <= price:
+        return True, detail + " The web checkout adds 5.00 shipping; this endpoint does not."
+    return False, detail
 
 
 def inactive_product(ctx):

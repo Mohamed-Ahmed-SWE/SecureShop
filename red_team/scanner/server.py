@@ -22,7 +22,7 @@ REPORTS = ROOT / "red_team" / "evidence" / "scanner"
 PORT = 8787
 TOKEN = secrets.token_urlsafe(24)  # stops other web pages from starting a scan
 
-IN_CONTAINER = ["docker", "compose", "exec", "-T", "web", "python"]
+IN_CONTAINER = ["docker", "compose", "exec", "-T", "-e", "SECURE_SSL_REDIRECT=False", "web", "python"]
 LIVE = "red_team/live_tests/"
 
 # id -> (title, command)

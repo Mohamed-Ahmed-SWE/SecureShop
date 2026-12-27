@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Generates a SELF-SIGNED certificate for local/dev HTTPS (browsers will warn).
-# For production use a CA certificate - see docs/TLS_AAA.md (Let's Encrypt).
+# For production use a CA certificate - see README.md (Let's Encrypt).
 set -euo pipefail
 
 CERT_DIR="${1:-certs}"

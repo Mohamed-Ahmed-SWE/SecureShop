@@ -10,7 +10,7 @@ from decimal import Decimal
 import json
 
 from .models import Cart, CartItem
-from .services import add_cart_quantity
+from .services import SHIPPING_COST, add_cart_quantity
 from .serializers import CartSerializer, CartItemSerializer
 from products.models import Product
 from orders.models import Order, OrderItem  
@@ -45,7 +45,7 @@ class AddToCartView(generics.CreateAPIView):
         if quantity < 1:
             return Response({"error": "quantity must be at least 1"}, status=400)
 
-        product = get_object_or_404(Product, id=product_id)
+        product = get_object_or_404(Product, id=product_id, is_active=True)
 
         cart_item = add_cart_quantity(cart, product, quantity)
         if cart_item is None:
@@ -144,7 +144,7 @@ def CheckoutView(request):
                     return JsonResponse({"error": "Coupon has already been used."}, status=400)
                 discount = (subtotal * Decimal(coupon.discount_percent) / Decimal("100")).quantize(Decimal("0.01"))
 
-            total = subtotal + Decimal("5.00") + cart.tax - discount
+            total = subtotal + SHIPPING_COST + cart.tax - discount
             if total < 0:
                 total = Decimal("0")
 
@@ -153,6 +153,8 @@ def CheckoutView(request):
                 return JsonResponse({"error": "Insufficient store credit."}, status=400)
 
             for item in items:
+                if not item.product.is_active:
+                    return JsonResponse({"error": f"{item.product.name} is no longer available"}, status=400)
                 if item.quantity > item.product.stock:
                     return JsonResponse({"error": f"Insufficient stock for {item.product.name}"}, status=400)
 

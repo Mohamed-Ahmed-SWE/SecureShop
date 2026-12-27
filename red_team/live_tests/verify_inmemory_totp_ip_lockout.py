@@ -4,6 +4,7 @@ import json
 import logging
 import os
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -54,6 +55,7 @@ def preauth_client(user, remote_addr):
     session = client.session
     session["pre_2fa_user_id"] = user.pk
     session["pre_2fa_backend"] = "django.contrib.auth.backends.ModelBackend"
+    session["pre_2fa_issued_at"] = int(time.time())
     session.save()
     return client
 
@@ -104,9 +106,11 @@ def main():
         code = invalid_code(user.profile.totp_secret)
         for _ in range(4):
             response = client.post(route, {"code": code})
-            if response.status_code != 200:
-                raise AssertionError(f"Expected invalid code render HTTP 200; got {response.status_code}")
             failures += 1
+            # The 20th failure from one IP reaches the limit and answers 429.
+            expected = 429 if failures == 20 else 200
+            if response.status_code != expected:
+                raise AssertionError(f"Failure {failures}: expected HTTP {expected}; got {response.status_code}")
 
     locked_after_threshold = is_totp_locked_out(users[5].pk, LOCKOUT_IP)
     locked_count_before = AuthThrottle.objects.filter(locked_until__isnull=False).count()

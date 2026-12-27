@@ -23,10 +23,8 @@ echo 2. Run SecureShop live regression tests (explicit authorization)
 echo 3. Start Naive Shop and run V1-V7
 echo 4. Run Bandit and pip-audit
 echo 5. Run all safe tests (in-memory + loopback Naive Shop)
-echo 6. Generate final PDF
-echo 7. Open final PDF
-echo 8. Stop SecureShop containers
-echo 9. Exit
+echo 6. Stop SecureShop containers
+echo 7. Exit
 set "CHOICE="
 set /p "CHOICE=Select an option: "
 if not defined CHOICE goto EXIT_RUNNER
@@ -35,10 +33,8 @@ if "%CHOICE%"=="2" goto LIVE_TESTS
 if "%CHOICE%"=="3" goto NAIVE_TESTS
 if "%CHOICE%"=="4" goto STATIC_TESTS
 if "%CHOICE%"=="5" goto SAFE_TESTS
-if "%CHOICE%"=="6" goto MAKE_PDF
-if "%CHOICE%"=="7" goto OPEN_PDF
-if "%CHOICE%"=="8" goto STOP_SECURE
-if "%CHOICE%"=="9" goto EXIT_RUNNER
+if "%CHOICE%"=="6" goto STOP_SECURE
+if "%CHOICE%"=="7" goto EXIT_RUNNER
 echo Invalid choice.
 goto MENU
 
@@ -117,39 +113,6 @@ goto MENU
 
 :SAFE_TESTS
 call :RUN_PY red_team\live_tests\run_safe_tests.py
-goto MENU
-
-:MAKE_PDF
-if not exist "%ROOT%\red_team\reports\FINAL_SECURITY_ASSESSMENT_REPORT.pdf" goto MAKE_PDF_FIRST
-set "CONFIRM="
-set /p "CONFIRM=Final PDF exists. Type REGENERATE FINAL PDF to replace our generated report: "
-if not "%CONFIRM%"=="REGENERATE FINAL PDF" (
-  echo NOT TESTED: PDF generation cancelled; existing report preserved.
-  echo [NOT TESTED] PDF regeneration cancelled.>>"%LOG%"
-  goto MENU
-)
-call :RUN_PY red_team\live_tests\generate_final_report.py --replace-existing
-goto MENU
-
-:MAKE_PDF_FIRST
-call :RUN_PY red_team\live_tests\generate_final_report.py
-goto MENU
-
-:OPEN_PDF
-set "PDF=%ROOT%\red_team\reports\FINAL_SECURITY_ASSESSMENT_REPORT.pdf"
-if not exist "%PDF%" (
-  echo NOT TESTED: final PDF does not exist yet. Select option 6 first.
-  echo [NOT TESTED] Final PDF not found.>>"%LOG%"
-  goto MENU
-)
-powershell -NoProfile -Command "Start-Process -FilePath '%PDF%'"
-if errorlevel 1 (
-  echo FAIL: could not open the final PDF.
-  echo [FAIL] Could not open final PDF.>>"%LOG%"
-) else (
-  echo PASS: opened the final PDF with the system PDF handler.
-  echo [PASS] Opened final PDF.>>"%LOG%"
-)
 goto MENU
 
 :STOP_SECURE

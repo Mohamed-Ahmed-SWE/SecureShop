@@ -9,7 +9,7 @@ from rest_framework.views import APIView
 
 from .forms import CustomUserCreationForm
 from .serializers import RegisterSerializer, UserSerializer
-from .registration import create_unconfirmed_user
+from .registration import create_unconfirmed_user, send_confirmation_email
 
 
 def register_web_user(request, form):
@@ -31,7 +31,7 @@ class RegisterView(APIView):
         if request.content_type == 'application/json':
             serializer = RegisterSerializer(data=request.data)
             if serializer.is_valid():
-                serializer.save()
+                send_confirmation_email(request, serializer.save())
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         form = CustomUserCreationForm(request.POST)
@@ -45,6 +45,9 @@ class RegisterAPIView(generics.CreateAPIView):
     queryset = User.objects.all()
     serializer_class = RegisterSerializer
     permission_classes = [AllowAny]
+
+    def perform_create(self, serializer):
+        send_confirmation_email(self.request, serializer.save())
 
 class UserProfileView(generics.RetrieveAPIView):
     queryset = User.objects.all()
