@@ -8,7 +8,11 @@ University team project for **CET431 Software Security, Fall 2026**.
 
 ## Demo video
 
-<!-- PUT THE VIDEO LINK HERE -->
+
+
+https://github.com/user-attachments/assets/05349ad3-215e-4e1c-8eef-e0233fc04b43
+
+
 
 [Watch the demo](docs/demo.mp4) (55 seconds, computer voice and captions). It shows the store, two attacks on the weak store, and the scanner.
 
